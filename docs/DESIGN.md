@@ -6,7 +6,7 @@ system, see the main [README](../README.md); this file is about the *design*,
 not the tooling.
 
 Screenshots are in [`docs/screenshots/`](screenshots/), captured from a real
-run of the page at 1600×900.
+run of the page.
 
 ---
 
@@ -40,7 +40,7 @@ buttons.
 
 ## Hero — wireframe house
 
-![Hero](screenshots/01-hero.png)
+![Hero](screenshots/01-hero.webp)
 
 A single glowing rose-line-segment house (`src/site/scenes/hero-model.js`),
 not a shaded render — literally a blueprint. It's the "Make your own steampunk house"
@@ -114,6 +114,9 @@ is active, so this is a full cursor replacement, not an addition.
 
 ## The sketchbook
 
+![The closed book](screenshots/02-sketchbook-cover.webp)
+![The first spread](screenshots/03-sketchbook-spread.webp)
+
 A red cloth-bound book in a dark studio. Drawing on the left page, building on
 the right: each picture is part sketch, part photograph, and the fold falls on the
 seam. Everything else is kept out of the frame.
@@ -166,8 +169,8 @@ sections like a lamp, rather than being dragged there in a straight line.
 
 ## Trust — the scattered polaroids
 
-![Trust wall at rest](screenshots/04-trust-wall.png)
-![Trust wall, hovering one photo](screenshots/05-trust-wall-hover.png)
+![Trust wall at rest](screenshots/04-trust-wall.webp)
+![Trust wall, hovering one photo](screenshots/05-trust-wall-hover.webp)
 
 `src/wheel/components/ui/scattered-polaroids.tsx` — a React/framer-motion
 component mounted into `#trust-reveal`. Seven project photos, hand-placed
@@ -187,7 +190,7 @@ Polaroid prints.
 
 ## Statement — the drawing/photo reveal slider
 
-![Statement reveal slider](screenshots/06-statement-reveal.png)
+![Statement reveal slider](screenshots/06-statement-reveal.webp)
 
 `src/wheel/components/ui/reveal-slider.tsx`, mounted into `#statement-reveal`
 — a single interior photo, wiped between "the drawing" and "the built photo,"
@@ -233,7 +236,7 @@ components, so Trust and Statement's photo boxes read as one system:
 
 ## Enquiry form
 
-![Contact / enquiry](screenshots/07-contact-form.png)
+![Contact / enquiry](screenshots/07-contact-form.webp)
 
 `src/site/ui/form.js` — validates client-side, then delivers via whatever
 `data-endpoint` is set on `<form id="enquiry-form">` in `index.html` (see the
@@ -292,14 +295,12 @@ plays — only the purely decorative motion is suppressed.
 
 | File | Shows |
 | --- | --- |
-| `01-hero.png` | Hero, post fly-through-intro |
-| `02-sketchbook-riffle.png` | The previous album's opening riffle (to be re-shot) |
-| `03-sketchbook-spread.png` | The previous album's first spread (to be re-shot) |
-| `04-trust-wall.png` | Trust wall at rest (grayscale) |
-| `05-trust-wall-hover.png` | Trust wall, one photo hovered (color reveal) |
-| `06-statement-reveal.png` | Statement's drawing/photo wipe, mid-position |
-| `07-contact-form.png` | The enquiry form |
+| `01-hero.webp` | Hero, post fly-through-intro |
+| `02-sketchbook-cover.webp` | The closed book, with the hero house on its cover |
+| `03-sketchbook-spread.webp` | The first spread |
+| `04-trust-wall.webp` | Trust wall at rest (grayscale) |
+| `05-trust-wall-hover.webp` | Trust wall, one photo hovered (color reveal) |
+| `06-statement-reveal.webp` | Statement's drawing/photo wipe, mid-position |
+| `07-contact-form.webp` | The enquiry form |
 
-Captured with a scripted headless Chromium pass at 1600×900 against a local
-`npm run dev` build — not committed as a recurring process, just a one-off
-capture for this doc.
+Captured from v1.1.0 in headless Chrome and saved at 1600×900.

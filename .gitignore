@@ -13,15 +13,8 @@ scripts/.contact-sheets/
 .DS_Store
 Thumbs.db
 
-# Screenshots for docs/DESIGN.md — ~7 MB of PNGs that no page ever serves and
-# no build step reads. Kept on disk, out of the repo.
-/docs/screenshots/
-
 # Unused font source: nothing in src/ or public/ references it.
 /font/
-
-# Demo video is hosted as a GitHub attachment, not in the repo.
-/docs/demo.mp4
 
 # Personal command notes, kept locally.
 /Run_commands.txt

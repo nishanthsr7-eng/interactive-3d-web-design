@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The README demo, tour video, design screenshots and share image show the
+  current site.
+
 ## v1.1.0 — 2026-12-28
 
 ### Changed
@@ -14,6 +19,7 @@
 - The sketchbook's words are HTML, and "Start your drawing" is a real link.
 - Instrument Serif is gone; the whole site is set in Inter.
 - The masthead highlights the section being viewed.
+- Phones see a short notice, without the preview video.
 - The hero wireframe is re-baked with whole outlines instead of loose edges.
   The bake used to keep the 13,000 individually longest edges, which cut
   curved trims, rails and roof edges into pieces with line ends hanging in

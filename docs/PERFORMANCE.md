@@ -75,7 +75,7 @@ Sizes from `npm run build`, gzipped with level 9:
 | Project photos (`assets/house/`, WebP) | 0.8 MB |
 | Sketchbook plates (`assets/sketchbook/`) | 260 KB |
 | Baked model (`assets/model/`) | 176 KB |
-| Phone preview video (`assets/video/`, only loaded on phones) | 8 MB |
+| Tour video (`assets/video/`, linked from the README, never loaded by the page) | 8 MB |
 
 ## What has been optimised
 
@@ -92,8 +92,6 @@ Sizes from `npm run build`, gzipped with level 9:
   downloads alongside the JS bundle instead of after it runs.
 - **Idle render loop.** Once the hero has faded out, the WebGL loop stops
   rendering, so the bloom passes no longer run under the DOM sections.
-- **Preview video only on phones.** The gate sets the video's source only when
-  the notice is shown, so desktop visitors never download it.
 
 ## What's next
 

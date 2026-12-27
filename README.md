@@ -11,7 +11,7 @@
 <p align="center"><b>Live demo: <a href="https://vinci-interactive-landing-page.pages.dev">vinci-interactive-landing-page.pages.dev</a></b></p>
 
 <p align="center">
-  <img src="docs/demo.webp" alt="Tour of VINCI: the wireframe house in the hero, the scroll into the sketchbook, and a page being dragged over" width="100%">
+  <img src="docs/demo.webp" alt="Tour of VINCI: the wireframe house shrinks onto a red book, its pages turn through four projects, then the photo wall, the reveal slider and the enquiry form" width="100%">
 </p>
 <p align="center"><sub><a href="public/assets/video/preview.mp4">Watch the full-HD version (MP4)</a></sub></p>
 
@@ -107,7 +107,7 @@ public/                     ← source of the deployable site
   assets/model/             baked hero wireframe (house-wire.bin/.json)
   assets/house/             project photography
   assets/sketchbook/        the book's page images
-  assets/video/             looping preview shown on phones
+  assets/video/             full-HD tour of the site, linked from this README
 ```
 
 ### Two bundles, one page
@@ -203,10 +203,6 @@ the browser, the preloader's minimum duration collapses, decorative animation
 stops, and `[data-reveal]` elements start visible instead of waiting on an
 animation that will not run. The scroll choreography itself remains.
 
-On phones the notice plays a short looping preview of the site
-(`public/assets/video/preview.mp4`, 1920×1080, about 8 MB). It is only fetched when the
-notice is shown.
-
 ## Performance
 
 Lighthouse 12, desktop preset, against the live site (October 2026):
@@ -221,7 +217,7 @@ layout-shift fix, which measures 0 locally; the live site has not been re-run. D
 
 ## Known limits and next steps
 
-- **Desktop only.** Phones get a preview video, not the site. A reduced mobile
+- **Desktop only.** Phones get a short notice, not the site. A reduced mobile
   version (no WebGL hero, static sketchbook) is the obvious next step.
 - **Bundle size.** The site bundle (three.js, GSAP, Lenis and site code) is
   ~200 KB gzipped. Code-splitting the hero from

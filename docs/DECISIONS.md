@@ -9,8 +9,8 @@ trade-off was accepted deliberately.
 ## 1. Desktop-first, with a gated experience
 
 **Decision.** The site runs only on screens at least 1024px wide, with a fine
-pointer and WebGL support. Every other device sees a notice with a short
-looping preview of the experience (`src/site/core/gate.js`).
+pointer and WebGL support. Every other device sees a short notice
+instead (`src/site/core/gate.js`).
 
 **Rationale.** The experience is built around a real-time 3D scene,
 scroll-driven camera movement and precise drag interactions. Each of these
@@ -19,7 +19,7 @@ version would not be a smaller copy of the same design; it would be a different
 product. Shipping one experience done well was preferred over two done
 partially.
 
-**Trade-off.** Phone visitors see a preview rather than the live site. A
+**Trade-off.** Phone visitors see a notice rather than the live site. A
 purpose-built mobile experience is the first item on the roadmap.
 
 ---
