@@ -1,9 +1,10 @@
 /**
  * VINCI Builders — boot sequence and scroll choreography.
  *
- * Structure follows vertex3d.asia: Hero -> Trust -> Statement share one
- * continuous camera move around a single 3D object (the house), which the
- * Sketchbook act then takes over from directly into Contact.
+ * Structure follows vertex3d.asia: the Hero is one continuous camera move
+ * around a single 3D object (the house). The Sketchbook then takes that same
+ * drawing over — it folds down into the print on a book's cover — and Trust,
+ * Statement and Contact follow.
  */
 
 import { isSupported, showGate } from './core/gate.js';
@@ -16,16 +17,65 @@ import {
   scrollTo,
   REDUCED_MOTION,
 } from './core/scroll.js';
-import { initStage, startRenderLoop, setActActive, setBloom, stage } from './core/stage.js';
+import {
+  initStage,
+  startRenderLoop,
+  prepareStage,
+  watchFrameRate,
+  setActActive,
+  setBloom,
+  stage,
+  THREE,
+} from './core/stage.js';
 import { initCursor } from './core/cursor.js';
 import { createHeroModel } from './scenes/hero-model.js';
 import { loadModelWireframe } from './scenes/model-wire.js';
+import { createBackdrop } from './scenes/backdrop.js';
 import { initForm } from './ui/form.js';
 import { initReveal, revealHero, revealSectionHeadlines, initScrollRipple } from './ui/reveal.js';
 import { initSketchbook } from './ui/sketchbook.js';
+import { projectWire } from './ui/cover-print.js';
 import { initLampGlow } from './ui/lamp-glow.js';
+import { initNav } from './ui/nav.js';
 
 const acts = {};
+
+const BACKDROP_LAYERS = ['horizon', 'pulse', 'blueprint', 'skyline', 'reflect', 'vignette'];
+
+// The hero camera is shared by two drivers: the load-time fly-through
+// (`intro`, 0 -> 1) and the hero ScrollTrigger (`heroP`). Both write here and
+// call applyHeroCamera(), which blends them, so neither can stomp the other —
+// previously a scroll update during the intro snapped the camera straight to
+// the wide shot and the fly-through was simply never seen. `fold` (0 -> 1) is
+// the sketchbook handoff shrinking the house onto the book's cover.
+const heroCam = { intro: 0, heroP: 0, fold: 0 };
+
+// Where the cover drawing is seen from, relative to the middle of the house: a
+// long, slightly raised three-quarter view, which flattens it like an elevation.
+const COVER_VIEW = [-15, 7, 38];
+
+/** The house as printed on the cover: { view, wire }. Set once the model loads. */
+/** @type {null | {view: {position: number[], lookAt: number[]}, wire: ReturnType<typeof projectWire>}} */
+let print = null;
+
+/** The sketchbook controller (ui/sketchbook.js); null if its markup is missing. */
+let sketch = null;
+
+/* HERO — the fly-through plays on load (runIntro) and lands on cameraRest;
+   scroll continues forward from that same anchor into a slow push/orbit.
+   Set by wireTimeline() once the hero act exists. */
+let HERO_END = null;
+
+// The intro always starts from the top of the page. With the browser's
+// default "auto" restoration, a refresh while scrolled lands mid-hero (or
+// further), the hero trigger takes the camera immediately, and the intro is
+// lost. Set before anything measures scroll, and before the load event, which
+// is when browsers apply a restored position. Through ScrollTrigger, not
+// history directly: it snapshots history.scrollRestoration when registered
+// and writes that snapshot back (plus its own remembered offsets) on every
+// refresh, which silently put "auto" back.
+ScrollTrigger.clearScrollMemory('manual');
+window.scrollTo(0, 0);
 
 boot().catch((err) => {
   console.error('[VINCI] boot failed:', err);
@@ -54,12 +104,21 @@ async function boot() {
   document.documentElement.classList.add('is-locked');
   startPreloaderAnimation();
 
-  // The hero wireframe loads in the background from a small baked bin/json
-  // pair; the fly-through intro waits for it separately, right before it plays.
-  const heroModelPromise = loadModelWireframe();
-
   initScroll();
   stopScroll();
+  const loader = startPreloader();
+
+  // The hero wireframe loads in the background from a small baked bin/json
+  // pair; the fly-through intro waits for it separately, right before it plays.
+  const heroModelPromise = loadModelWireframe().then((m) => {
+    loader.set('wire', 1);
+    return m;
+  });
+  // Fonts and every image the page asked for (the gallery's photos included), so
+  // nothing pops in or decodes mid-scroll once the curtain lifts.
+  const pagePromise = Promise.all([document.fonts.ready, windowLoaded()]).then(() =>
+    loader.set('page', 1)
+  );
 
   initStage(document.getElementById('gl-canvas'));
   initCursor();
@@ -76,32 +135,32 @@ async function boot() {
   startRenderLoop();
 
   initForm();
-  initSketchbook();
+  sketch = initSketchbook();
+  sketch?.layout();
   wireTimeline();
   ScrollTrigger.refresh();
 
-  // A floor under the preloader's duration: on a fast connection the wire
-  // bake resolves almost instantly, which used to cut the mark's draw-on
-  // animation short and dismiss before it read as a "load" at all. Progress
-  // eases toward 92% across this floor so the counter is doing something
-  // the whole time rather than sitting at 0 and jumping to 100.
-  // Under reduced motion the draw-on animation this floor exists to protect
-  // is not playing, so the floor is just a wait — drop it to a beat.
-  const MIN_PRELOAD_MS = REDUCED_MOTION ? 300 : 2400;
-  const minPreload = new Promise((resolve) => setTimeout(resolve, MIN_PRELOAD_MS));
-  const progress = { v: 0 };
-  gsap.to(progress, {
-    v: 92,
-    duration: MIN_PRELOAD_MS / 1000,
-    ease: 'power1.out',
-    onUpdate: () => updatePreloader(progress.v, 100),
-  });
-
-  const [heroModel] = await Promise.all([heroModelPromise, minPreload]);
+  const heroModel = await heroModelPromise;
   // Attached while still hidden behind the preloader, not after it lifts —
   // otherwise the wireframe used to pop into existence fully-formed the
   // instant the curtain cleared, read as a jarring cut rather than a reveal.
   acts.hero.attachModel(heroModel);
+  if (heroModel) {
+    // The layers and strength chosen for the hero's backdrop.
+    const backdrop = createBackdrop(acts.hero, heroModel);
+    for (const layer of BACKDROP_LAYERS) backdrop.set(layer, true);
+    backdrop.setIntensity(0.55);
+
+    printCover(heroModel);
+  }
+  // The backdrop's shaders compile now, behind the curtain, rather than on the
+  // first frame after it lifts.
+  await prepareStage();
+  loader.set('stage', 1);
+
+  await pagePromise;
+  await sketch?.warm();
+  await loader.finish();
   // Not awaited: the fly-through starts moving the instant the curtain
   // begins lifting, so the model is never seen sitting frozen mid-fade —
   // awaiting here left a static wireframe on screen for the ~1.4s the
@@ -113,6 +172,8 @@ async function boot() {
   initReveal();
   revealSectionHeadlines();
   initLampGlow();
+  initNav();
+  watchFrameRate();
   runIntro();
 }
 
@@ -121,26 +182,105 @@ async function boot() {
  * establishing shot while the hero copy resolves alongside it.
  */
 async function runIntro() {
-  const { position, lookAt } = acts.hero.cameraRest;
-  const target = { x: lookAt[0], y: lookAt[1], z: lookAt[2] };
+  // gsap's ticker runs with lagSmoothing(0), so a tab that is hidden while it
+  // boots (refresh, then switch away) would jump the whole tween on return and
+  // the visitor would never see it. Hold the start until the page is visible.
+  if (document.hidden) {
+    await new Promise((resolve) => {
+      const onVisible = () => {
+        if (document.hidden) return;
+        document.removeEventListener('visibilitychange', onVisible);
+        resolve();
+      };
+      document.addEventListener('visibilitychange', onVisible);
+    });
+  }
 
-  gsap.to(stage.camera.position, {
-    x: position[0],
-    y: position[1],
-    z: position[2],
-    duration: 3.2,
+  gsap.to(heroCam, {
+    intro: 1,
+    duration: REDUCED_MOTION ? 0 : 3.2,
     ease: 'power2.inOut',
-  });
-  gsap.to(target, {
-    x: lookAt[0],
-    y: lookAt[1],
-    z: lookAt[2],
-    duration: 3.2,
-    ease: 'power2.inOut',
-    onUpdate: () => stage.camera.lookAt(target.x, target.y, target.z),
+    onUpdate: applyHeroCamera,
+    onComplete: scrollToInitialHash,
   });
 
   revealHero();
+}
+
+/** A shared #contact / #trust link still lands there, just after the intro. */
+function scrollToInitialHash() {
+  const id = window.location.hash;
+  if (id.length < 2) return;
+  const target = document.getElementById(id.slice(1));
+  if (target) scrollTo(target);
+}
+
+/**
+ * Camera for the hero act: the intro pose blended toward wherever the hero
+ * scroll position says the camera should be.
+ */
+function applyHeroCamera() {
+  const { cameraIntro, cameraRest } = acts.hero;
+  const restPos = lerp3(cameraRest.position, HERO_END.pos, heroCam.heroP);
+  const restLook = lerp3(cameraRest.lookAt, HERO_END.look, heroCam.heroP);
+  let pos = lerp3(cameraIntro.position, restPos, heroCam.intro);
+  let look = lerp3(cameraIntro.lookAt, restLook, heroCam.intro);
+  const { camera } = stage;
+  const { fold } = heroCam;
+  if (print && fold > 0) {
+    pos = lerp3(pos, print.view.position, fold);
+    look = lerp3(look, print.view.lookAt, fold);
+  }
+  camera.position.set(...pos);
+  camera.lookAt(...look);
+  camera.updateProjectionMatrix();
+  if (print && fold > 0) foldOntoCover(fold);
+}
+
+/** Fixes the cover's viewpoint and hands the book the house as seen from it. */
+function printCover(model) {
+  if (!sketch) return;
+  const { group, bounds } = acts.hero;
+  group.updateMatrixWorld(true);
+  const centre = group.localToWorld(bounds.getCenter(new THREE.Vector3())).toArray();
+  const view = { position: centre.map((c, i) => c + COVER_VIEW[i]), lookAt: centre };
+  print = { view, wire: projectWire(model.positions, group.matrixWorld, view) };
+  sketch.setWire(print.wire);
+}
+
+/**
+ * Shrinks and shifts the finished picture (not the camera), so that at fold 1 the
+ * house covers its own print on the book, line for line.
+ */
+function foldOntoCover(fold) {
+  const to = sketch?.landing();
+  if (!to) return;
+  const { camera } = stage;
+  const { wire } = print;
+  const ky = 1 / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  const kx = ky / camera.aspect;
+  // The canvas as laid out: whether 100vw includes the scrollbar depends on the browser.
+  const { clientWidth: vw, clientHeight: h } = stage.renderer.domElement;
+  const end = {
+    sx: to.w / (wire.w * kx * (vw / 2)),
+    sy: to.h / (wire.h * ky * (h / 2)),
+  };
+  const x = (2 * to.x) / vw - 1;
+  const y = 1 - (2 * to.y) / h;
+  // Scale eases by ratio, so the house shrinks at an even rate.
+  const sx = Math.pow(end.sx, fold);
+  const sy = Math.pow(end.sy, fold);
+  const ox = (x - end.sx * kx * wire.x) * fold;
+  const oy = (y - end.sy * ky * wire.y) * fold;
+  // prettier-ignore
+  const m = new THREE.Matrix4().set(
+    sx, 0, 0, ox,
+    0, sy, 0, oy,
+    0, 0, 1, 0,
+    0, 0, 0, 1
+  );
+  camera.projectionMatrix.premultiply(m);
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 }
 
 /* ── Preloader ─────────────────────────────────────────────────────────── */
@@ -162,16 +302,80 @@ function startPreloaderAnimation() {
   });
 }
 
-function updatePreloader(loaded, total) {
-  const pct = Math.round((loaded / total) * 100);
+/** What each part of the load is worth on the counter. */
+const LOAD_WEIGHTS = { wire: 0.35, stage: 0.25, page: 0.4 };
+
+/**
+ * The preloader's counter. Each part reports 0 -> 1 as it goes; the number eases
+ * toward the weighted total every frame, so it climbs smoothly instead of jumping
+ * from report to report, and keeps creeping on slowly through a long single step
+ * (a shader compile, say) so it never sits still. It stops at 99 and only shows 100
+ * once finish() is called, when everything really is ready.
+ *
+ * A floor under the duration: on a fast connection everything resolves almost
+ * instantly, which used to cut the mark's draw-on animation short and dismiss
+ * before it read as a "load" at all. Under reduced motion the draw-on animation the
+ * floor exists to protect is not playing, so the floor is just a wait — a beat.
+ */
+function startPreloader() {
+  const MIN_PRELOAD_MS = REDUCED_MOTION ? 300 : 2400;
   const el = document.getElementById('preloader-pct');
   const fill = document.getElementById('preloader-fill');
-  if (el) el.textContent = String(pct);
-  if (fill) fill.style.width = `${pct}%`;
+  const parts = { wire: 0, stage: 0, page: 0 };
+  const t0 = performance.now();
+  let shown = 0;
+  let written = -1;
+  let finishing = false;
+  /** @type {(value?: any) => void} */
+  let done = () => {};
+
+  const write = (v) => {
+    if (v === written) return;
+    written = v;
+    if (el) el.textContent = String(v);
+    if (fill) fill.style.transform = `scaleX(${v / 100})`;
+  };
+
+  const tick = (_time, deltaMs) => {
+    const elapsed = performance.now() - t0;
+    let real = 0;
+    for (const k in parts) real += LOAD_WEIGHTS[k] * parts[k];
+    const creep = 0.9 * (1 - Math.exp(-elapsed / 6000));
+    const floor = 1 - Math.pow(1 - Math.min(1, elapsed / MIN_PRELOAD_MS), 2);
+    const goal = 99 * Math.min(Math.max(real, creep), floor, 1);
+    const k = 1 - Math.exp(-(deltaMs / 1000) * (finishing ? 6 : 3));
+    shown += (goal - shown) * k;
+    if (finishing && elapsed >= MIN_PRELOAD_MS && shown > 98.6) {
+      write(100);
+      gsap.ticker.remove(tick);
+      done();
+      return;
+    }
+    write(Math.min(99, Math.floor(shown)));
+  };
+  gsap.ticker.add(tick);
+
+  return {
+    /** @param {keyof typeof parts} part  @param {number} v  0 -> 1 */
+    set(part, v) {
+      parts[part] = Math.max(parts[part], Math.min(1, v));
+    },
+    /** Everything is ready: run the counter out to 100, then resolve. */
+    finish() {
+      for (const k in parts) parts[k] = 1;
+      finishing = true;
+      return new Promise((resolve) => (done = resolve));
+    },
+  };
+}
+
+function windowLoaded() {
+  return document.readyState === 'complete'
+    ? Promise.resolve()
+    : new Promise((resolve) => window.addEventListener('load', resolve, { once: true }));
 }
 
 function dismissPreloader() {
-  updatePreloader(1, 1);
   return gsap
     .timeline()
     .to('.preloader__inner', { autoAlpha: 0, y: -14, duration: 0.6, ease: 'power2.in' })
@@ -189,9 +393,7 @@ function lerp3(a, b, t) {
 function wireTimeline() {
   const { position: heroPos, lookAt: heroLook } = acts.hero.cameraRest;
 
-  /* HERO — the fly-through plays on load (runIntro) and lands on cameraRest;
-     scroll continues forward from that same anchor into a slow push/orbit. */
-  const HERO_END = {
+  HERO_END = {
     pos: [heroPos[0] + 1.6, heroPos[1] - 2.2, heroPos[2] - 13],
     look: [heroLook[0] - 1.4, heroLook[1] - 0.4, heroLook[2]],
   };
@@ -199,79 +401,24 @@ function wireTimeline() {
   // per-frame auto-activation reconcile, which would deactivate the hero
   // group the instant scroll passes this section — activation here is fully
   // manual instead (see the sketchbook fade-out below).
-  // scrub matches the sketchbook trigger's smoothed lag below (1.1, not
-  // `true`) — one continuous motion character from Hero through the model's
-  // exit, instead of a snap-to-scroll feel that suddenly turns smooth.
+  // scrub: true — Lenis already smooths the scroll itself; a scrub lag on top
+  // of it made the camera trail the page and feel floaty. The sketchbook
+  // trigger starts exactly where this one ends, so only one of them ever
+  // drives the camera.
   ScrollTrigger.create({
     trigger: '#hero',
     start: 'top top',
     end: 'bottom bottom',
-    scrub: 1.1,
+    scrub: true,
     onUpdate(self) {
       const p = self.progress;
-      stage.camera.position.set(...lerp3(heroPos, HERO_END.pos, p));
-      stage.camera.lookAt(...lerp3(heroLook, HERO_END.look, p));
+      heroCam.heroP = p;
+      applyHeroCamera();
       setBloom(0.04 * (1 - p * 0.5));
     },
   });
 
-  /* SKETCHBOOK — the model's run ends here, properly: a close-up arrival for
-     one last look at the house (0-51% of this trigger), then it turns away,
-     shrinks and fades while the canvas itself dissolves (51-100%) — not a
-     flat cross-fade. The hero act is switched off for good once it's gone.
-     Trust and Statement are flat text sections from here on, with no 3D
-     backdrop of their own, and nothing past the sketchbook ever needs the
-     canvas again.
-     end is pushed 20% of the viewport further than the arrival alone needs —
-     that whole extra stretch is given to the close-up (0-51%), not the
-     turn-away/fade (51-100%, held at its original ~518px), so the arrival
-     reads unhurried without slowing the exit. The sketchbook's own page-flip
-     intro trigger (sketchbook.js) starts at this same `end` value, so the
-     flip begins exactly as this exit finishes rather than after a scroll gap.
-     scrub is a smoothed lag (not `true`) so the whole exit eases rather than
-     snapping 1:1 to scroll position. */
-  const CLOSEUP = { pos: [11, 4.5, 9], look: [13.5, 3.5, 0] };
-  const CLOSEUP_SPLIT = 0.51;
-  const heroGroup = acts.hero.group;
-  const heroBaseScale = heroGroup.scale.x;
-  const heroPin = /** @type {HTMLElement} */ (document.querySelector('.hero__pin'));
-  // .hero__pin::before's legibility gradient needs to be gone well before
-  // the sketchbook approach finishes (see the CSS comment on it) — done by
-  // 40% into this trigger, i.e. before CLOSEUP_SPLIT, not tied to it.
-  const PIN_FADE_END = 0.4;
-
-  ScrollTrigger.create({
-    trigger: '#sketchbook',
-    start: 'top 105%',
-    end: 'top 5%',
-    scrub: 1.1,
-    onUpdate(self) {
-      const p = self.progress;
-      heroPin.style.setProperty('--hero-pin-fade', String(1 - Math.min(1, p / PIN_FADE_END)));
-      if (p < CLOSEUP_SPLIT) {
-        const k = p / CLOSEUP_SPLIT;
-        stage.camera.position.set(...lerp3(HERO_END.pos, CLOSEUP.pos, k));
-        stage.camera.lookAt(...lerp3(HERO_END.look, CLOSEUP.look, k));
-        stage.renderer.domElement.style.opacity = '1';
-        heroGroup.scale.setScalar(heroBaseScale);
-        heroGroup.rotation.y = 0;
-        acts.hero.state.opacity = 1;
-      } else {
-        const k = (p - CLOSEUP_SPLIT) / (1 - CLOSEUP_SPLIT);
-        heroGroup.scale.setScalar(heroBaseScale * (1 - k * 0.6));
-        heroGroup.rotation.y = k * 1.1; // ~63° turning away, not a spin
-        acts.hero.state.opacity = 1 - k;
-        stage.renderer.domElement.style.opacity = String(1 - k);
-      }
-    },
-    onLeave: () => setActActive('hero', false),
-    onEnterBack: () => {
-      setActActive('hero', true);
-      heroGroup.scale.setScalar(heroBaseScale);
-      heroGroup.rotation.y = 0;
-      acts.hero.state.opacity = 1;
-    },
-  });
+  wireSketchbookHandoff();
 
   // Anchor links go through Lenis so they inherit the smooth scroll.
   document.querySelectorAll('a[href^="#"]').forEach((a) => {
@@ -282,5 +429,41 @@ function wireTimeline() {
       e.preventDefault();
       scrollTo(target);
     });
+  });
+}
+
+/* ── Hero -> sketchbook: from drawing to delivery ──────────────────────── */
+
+/* The house shrinks to the middle of the screen and flattens into the
+   drawing on the book's cover. sketchbook.js owns the timing — this one
+   trigger feeds it the scroll position and applies what it returns to the
+   hero, so nothing else ever writes the camera during the handoff. */
+function wireSketchbookHandoff() {
+  if (!sketch) return;
+  const heroPin = /** @type {HTMLElement} */ (document.querySelector('.hero__pin'));
+
+  // The section's height comes from its own timeline (in viewport heights),
+  // so it is laid out again before ScrollTrigger measures anything.
+  ScrollTrigger.addEventListener('refreshInit', () => sketch.layout());
+
+  ScrollTrigger.create({
+    trigger: '#sketchbook',
+    start: 'top bottom',
+    end: 'bottom bottom',
+    scrub: true,
+    onUpdate(self) {
+      const state = sketch.update(self.progress * (self.end - self.start));
+      // .hero__pin::before's legibility gradient has to be gone before the
+      // book arrives (see the CSS comment on it).
+      heroPin.style.setProperty('--hero-pin-fade', String(state.pinFade));
+      heroCam.fold = state.fold;
+      applyHeroCamera();
+      acts.hero.state.env = state.env;
+      acts.hero.state.opacity = state.wire;
+      setBloom(0.02 * state.wire);
+      // The backdrop follows the hero on and off, so the render loop idles.
+      setActActive('hero', state.hero);
+      setActActive('backdrop', state.hero);
+    },
   });
 }

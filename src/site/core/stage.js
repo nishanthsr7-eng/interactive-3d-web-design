@@ -12,10 +12,9 @@ import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
-import { VelocityWarpShader } from '../transitions/velocity-warp.js';
-import { scrollState } from './scroll.js';
+import { gsap } from './scroll.js';
+import { createGovernor } from './quality.js';
 
 export const stage = {
   renderer: null,
@@ -30,8 +29,25 @@ export const stage = {
   size: { w: 0, h: 0, dpr: 1 },
 };
 
-let warpPass = null;
 let bloomPass = null;
+
+/* What a slower GPU gives up, in order: the bloom, which is barely there on the hero and
+   the most expensive thing on the page, then some resolution. */
+const QUALITY = [
+  { bloom: true, scale: 1 },
+  { bloom: false, scale: 1 },
+  { bloom: false, scale: 0.75 },
+];
+let watching = false;
+const governor = createGovernor(QUALITY.length, (level) => {
+  bloomPass.enabled = QUALITY[level].bloom;
+  resize();
+});
+
+/** Start judging frame times. Called once loading is over, so its stalls don't count. */
+export function watchFrameRate() {
+  watching = true;
+}
 
 export function initStage(canvas) {
   const renderer = new THREE.WebGLRenderer({
@@ -59,9 +75,6 @@ export function initStage(canvas) {
   bloomPass = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.62, 0.75, 0.22);
   composer.addPass(bloomPass);
 
-  warpPass = new ShaderPass(VelocityWarpShader);
-  composer.addPass(warpPass);
-
   composer.addPass(new OutputPass());
   stage.composer = composer;
 
@@ -79,8 +92,9 @@ export function initStage(canvas) {
 function resize() {
   const w = window.innerWidth;
   const h = window.innerHeight;
-  // Cap DPR: at 2x the bloom pass alone costs more than it returns.
-  const dpr = Math.min(window.devicePixelRatio || 1, 1.75);
+  // Cap DPR: at 2x the bloom pass alone costs more than it returns. 1.5:
+  // a thin glowing wireframe gains nothing visible past it, and it is a quarter less fill.
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5) * QUALITY[governor.level].scale;
 
   stage.size = { w, h, dpr };
   stage.renderer.setPixelRatio(dpr);
@@ -124,10 +138,6 @@ export function setActActive(id, active) {
   else act.exit?.();
 }
 
-export function getAct(id) {
-  return stage.acts.get(id);
-}
-
 /** Bloom needs to be dialled back over photographic content. */
 export function setBloom(strength, radius = 0.75, threshold = 0.22) {
   if (!bloomPass) return;
@@ -136,19 +146,20 @@ export function setBloom(strength, radius = 0.75, threshold = 0.22) {
   bloomPass.threshold = threshold;
 }
 
+/**
+ * On GSAP's ticker rather than a requestAnimationFrame of its own: the ticker runs
+ * Lenis (and through it every ScrollTrigger) first, so the frame drawn here is the
+ * scroll position of this same frame — a separate rAF could run ahead of the scroll
+ * update and draw everything one frame late.
+ */
 export function startRenderLoop() {
-  const tick = () => {
+  let renderedIdle = false;
+  const tick = (_time, deltaMs) => {
     const dt = Math.min(stage.clock.getDelta(), 0.05);
     const t = stage.clock.elapsedTime;
 
     stage.pointerEased.x += (stage.pointer.x - stage.pointerEased.x) * 0.055;
     stage.pointerEased.y += (stage.pointer.y - stage.pointerEased.y) * 0.055;
-
-    if (warpPass) {
-      warpPass.uniforms.uVelocity.value = scrollState.velocity;
-      warpPass.uniforms.uIntensity.value = scrollState.intensity;
-      warpPass.uniforms.uTime.value = t;
-    }
 
     // Reconcile activation from scroll position rather than trusting callbacks.
     // ScrollTrigger can skip onToggle across a large instant jump, and its
@@ -160,14 +171,35 @@ export function startRenderLoop() {
       setActActive(act.id, y >= act.trigger.start && y <= act.trigger.end);
     }
 
+    let anyActive = false;
     for (const act of stage.acts.values()) {
-      if (act.active) act.update?.(dt, t);
+      if (!act.active) continue;
+      anyActive = true;
+      act.update?.(dt, t);
     }
 
-    stage.composer.render();
-    requestAnimationFrame(tick);
+    // With every act switched off the canvas is blank (and faded out), but
+    // the composer's bloom passes still cost a full-screen GPU workload per
+    // frame — enough to make the DOM sections below scroll less smoothly on
+    // laptop GPUs. Render one final empty frame to clear it, then idle.
+    if (anyActive || !renderedIdle) stage.composer.render();
+    if (anyActive && watching) governor.sample(deltaMs);
+    renderedIdle = !anyActive;
   };
-  requestAnimationFrame(tick);
+  gsap.ticker.add(tick);
+}
+
+/**
+ * Compile every shader the stage will draw (off the main thread where the driver
+ * allows it), then draw one frame, so the first visible frame does no one-off work.
+ */
+export async function prepareStage() {
+  // Compiled for the composer's target, which is where the scene is really drawn.
+  stage.renderer.setRenderTarget(stage.composer.readBuffer);
+  const compiled = stage.renderer.compileAsync(stage.scene, stage.camera);
+  stage.renderer.setRenderTarget(null);
+  await compiled;
+  stage.composer.render();
 }
 
 export { THREE };

@@ -42,6 +42,16 @@ export function initScrollRipple() {
     ripple.addEventListener('animationend', () => ripple.remove());
     el.appendChild(ripple);
   });
+
+  // Fade the cue out over the first stretch of scroll. Uses filter rather
+  // than opacity so it doesn't fight the intro timeline's autoAlpha.
+  const fade = () => {
+    const k = Math.max(0, 1 - window.scrollY / (window.innerHeight * 0.25));
+    el.style.filter = k < 1 ? `opacity(${k})` : '';
+    el.style.pointerEvents = k === 0 ? 'none' : '';
+  };
+  window.addEventListener('scroll', fade, { passive: true });
+  fade();
 }
 
 /** Counts the "40+" badge up from 0 once its <b> becomes visible. */
@@ -115,20 +125,13 @@ export function revealSectionHeadlines(scope = '.trust, .statement') {
 export function revealHero() {
   const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
   // Title lines start loosely tracked, as if not yet assembled, and snap to
-  // the display face's normal -0.04em on arrival — 'back' overshoots past it
+  // the display face's normal tracking on arrival — 'back' overshoots past it
   // and settles, which reads as a mechanical snap rather than a plain fade.
-  gsap.set('.hero__title .line', { letterSpacing: '0.4em' });
+  // Done by offsetting each character, not with letter-spacing, which re-laid
+  // out the title on every frame (and counted as layout shift).
+  const lines = [...document.querySelectorAll('.hero__title .line')];
+  const splits = lines.map((l) => new SplitText(l, { type: 'words,chars' }));
   tl.to('.hero__title .line', { autoAlpha: 1, y: 0, duration: 1.05, stagger: 0.11 })
-    .to(
-      '.hero__title .line',
-      {
-        letterSpacing: '-0.04em',
-        duration: 1.0,
-        stagger: 0.11,
-        ease: 'back.out(1.6)',
-      },
-      '<'
-    )
     .to('.hero .lede', { autoAlpha: 1, y: 0, duration: 0.9 }, '-=0.7')
     // Badges tick in one at a time rather than as one block; the "40+" count
     // starts the instant its own <b> begins revealing.
@@ -145,5 +148,17 @@ export function revealHero() {
     )
     .to('.hero__scroll', { autoAlpha: 1, y: 0, duration: 0.8 }, '-=0.5')
     .from('.masthead', { autoAlpha: 0, y: -18, duration: 0.9 }, '-=1.0');
+  splits.forEach((split, i) => {
+    tl.from(
+      split.chars,
+      {
+        x: (n) => `${(n * 0.44).toFixed(2)}em`,
+        duration: 1.0,
+        ease: 'back.out(1.6)',
+        onComplete: () => split.revert(),
+      },
+      i * 0.11
+    );
+  });
   return tl;
 }

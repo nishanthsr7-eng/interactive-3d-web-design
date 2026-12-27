@@ -227,6 +227,8 @@ export function RevealSlider({
             src={image}
             alt=""
             aria-hidden
+            loading="lazy"
+            decoding="async"
             className="h-full w-full object-cover"
             style={{ filter: `url(#${filterId})` }}
           />
@@ -237,6 +239,8 @@ export function RevealSlider({
           <img
             src={image}
             alt={alt ?? ''}
+            loading="lazy"
+            decoding="async"
             draggable={false}
             className="h-full w-full object-cover"
           />

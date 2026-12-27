@@ -131,6 +131,8 @@ function PolaroidTile({ photo, slot }: { photo: PolaroidPhoto; slot: Slot }) {
         <motion.img
           src={photo.src}
           alt={photo.alt ?? ''}
+          loading="lazy"
+          decoding="async"
           draggable={false}
           className="h-full w-full object-cover"
           style={{ filter: reduced ? undefined : filterStyle }}

@@ -12,7 +12,7 @@ describe('loadModelWireframe', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async (url) =>
-        url.endsWith('.json')
+        new URL(url, 'http://x/').pathname.endsWith('.json')
           ? ok({ json: async () => meta })
           : ok({ arrayBuffer: async () => quantised.buffer })
       )

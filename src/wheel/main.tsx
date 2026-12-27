@@ -10,22 +10,25 @@ import './index.css';
 // (tech-*) and photos already vetted for the earlier wheel (delivered-*).
 const TRUST_PHOTOS: PolaroidPhoto[] = [
   {
-    src: '/assets/house/hightech/tech-01.jpg',
+    src: '/assets/house/hightech/tech-01.webp',
     alt: 'House with automated perforated louvre screens',
   },
-  { src: '/assets/house/hightech/tech-02.jpg', alt: 'Modern black and timber house exterior' },
+  { src: '/assets/house/hightech/tech-02.webp', alt: 'Modern black and timber house exterior' },
   {
-    src: '/assets/house/wheel/delivered-01.jpg',
+    src: '/assets/house/wheel/delivered-01.webp',
     alt: 'Modern house exterior with a timber-clad extension, dusk',
   },
-  { src: '/assets/house/wheel/delivered-02.jpg', alt: 'Modern villa exterior with a lap pool' },
-  { src: '/assets/house/wheel/delivered-03.jpg', alt: 'Modern house exterior with a rooftop pool' },
+  { src: '/assets/house/wheel/delivered-02.webp', alt: 'Modern villa exterior with a lap pool' },
   {
-    src: '/assets/house/wheel/delivered-04.jpg',
+    src: '/assets/house/wheel/delivered-03.webp',
+    alt: 'Modern house exterior with a rooftop pool',
+  },
+  {
+    src: '/assets/house/wheel/delivered-04.webp',
     alt: 'Modern house exterior with an infinity-edge pool',
   },
   {
-    src: '/assets/house/wheel/delivered-06.jpg',
+    src: '/assets/house/wheel/delivered-06.webp',
     alt: 'Modern house exterior with timber and white cladding',
   },
 ];
@@ -55,7 +58,7 @@ if (statementEl) {
           for word; the "Drawing" / "Built" corner labels already say what the
           two halves are. */}
       <RevealSlider
-        image="/assets/house/stack/depth-01.jpg"
+        image="/assets/house/stack/depth-01.webp"
         alt="Interior with a floating staircase against a concrete wall"
         label="The drawing is flat. We build the depth."
       />

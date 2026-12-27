@@ -11,8 +11,8 @@
   },
   "segments": 13000,
   "angleDeg": 32,
-  "quantScale": 0.0002122911349110387,
-  "quantOffset": 2.2984836101531982,
+  "quantScale": 0.0002123124541174588,
+  "quantOffset": 2.299182176589966,
   "bounds": {
     "width": 9.315320111314584,
     "height": 9.6,

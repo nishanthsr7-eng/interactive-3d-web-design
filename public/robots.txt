@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://vinci-interactive-landing-page.pages.dev/sitemap.xml

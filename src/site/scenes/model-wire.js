@@ -8,6 +8,11 @@
  */
 
 const BASE = 'assets/model/house-wire';
+// /assets/* is cached for a year as immutable (public/_headers), so a re-bake
+// under the same file names would never reach returning visitors. Bump this
+// with every re-bake — and in the two preload links in index.html, which must
+// match these URLs exactly to be reused.
+const VERSION = '2';
 
 /**
  * @returns {Promise<{positions: Float32Array, meta: object}|null>}
@@ -17,10 +22,10 @@ const BASE = 'assets/model/house-wire';
 export async function loadModelWireframe(base = BASE) {
   try {
     const [meta, buffer] = await Promise.all([
-      fetch(`${base}.json`)
+      fetch(`${base}.json?v=${VERSION}`)
         .then(assertOk)
         .then((r) => r.json()),
-      fetch(`${base}.bin`)
+      fetch(`${base}.bin?v=${VERSION}`)
         .then(assertOk)
         .then((r) => r.arrayBuffer()),
     ]);

@@ -18,7 +18,7 @@
 ---
 
 A single-page, desktop-targeted site for a fictional construction
-practice. Five sections, one shared WebGL stage, and a React island for the two
+practice. Five sections, two WebGL scenes, and a React island for the two
 photo components. `public/` is the source; `npm run build` turns it into `dist/`.
 
 ## Quick start
@@ -60,7 +60,7 @@ flowchart LR
   pub --> dist["dist/index.html"]
   sb --> dist
   wb --> dist
-  dist --> stage["One WebGLRenderer · Scene · Camera<br/>hero act + sketchbook"]
+  dist --> stage["Hero stage (WebGL)<br/>Sketchbook (WebGL)"]
   dist --> island["React island<br/>#trust-reveal · #statement-reveal"]
 ```
 
@@ -73,13 +73,20 @@ src/
       scroll.js             Lenis ↔ ScrollTrigger + scroll velocity
       stage.js              the single shared renderer / scene / camera
       cursor.js             custom cursor
+      quality.js            drops bloom, then resolution, on a slow GPU
     scenes/
       model-wire.js         loads the baked wireframe buffers
       hero-model.js         the hero's glowing line-segment house
-    transitions/
-      velocity-warp.js      global scroll-velocity distortion shader
+      backdrop.js           the hero's drawn skyline and dimension lines
+      book.js               the sketchbook: book, studio light, camera
+      paper.js              how its pages lie and bend
+      book-pages.js         its cover and spreads, painted to canvas
+      soft-shadows.js       area-light shadows
     ui/
-      sketchbook.js         the page-turning 3D book (canvas + CSS 3D)
+      sketchbook.js         the sketchbook's timeline, camera and page turns
+      cover-print.js        prints the hero house on the book's cover
+      nav.js                highlights the current section in the masthead
+      lamp-glow.js          the glow behind the photo sections
       reveal.js             scroll reveals, split-text headlines, hero intro
       form.js               enquiry validation + delivery
   wheel/                    React island — Tailwind + framer-motion
@@ -115,21 +122,18 @@ Bundle filenames carry a content hash, and `scripts/build.mjs` rewrites
 cache JavaScript as `immutable` without ever serving a stale bundle.
 
 Rollup sees the whole graph for each, so three ships tree-shaken and minified
-(~660 KB, 190 KB gzipped) rather than as the 1.3 MB unminified dev build the
+(~700 KB, 200 KB gzipped) rather than as the 1.3 MB unminified dev build the
 site used to self-host under `public/vendor/`.
 
 ### One stage, many acts
 
-There is exactly **one** `WebGLRenderer`, one `Scene` and one
-`PerspectiveCamera` for the whole page (`core/stage.js`). Each 3D act registers
-a `THREE.Group` and is switched on and off by scroll range. Because the camera
-is shared, an act can hand it to the next one and the move reads as a
-continuous flight rather than a cut.
+The page has one shared `WebGLRenderer`, `Scene` and `PerspectiveCamera`
+(`core/stage.js`). Each 3D act registers a `THREE.Group` and is switched on and
+off by scroll range. In practice only the hero uses it.
 
-In practice only the hero act uses the stage today: it holds the camera from
-the top of the page through the sketchbook's arrival, then turns away and fades
-out along with the canvas. Trust, Statement and Contact are flat DOM sections
-with no 3D backdrop.
+The sketchbook (`scenes/book.js`) has its own
+small renderer, and only draws a frame when something has moved. Trust, Statement
+and Contact are flat DOM sections.
 
 ### The hero wireframe
 
@@ -212,20 +216,19 @@ Lighthouse 12, desktop preset, against the live site (October 2026):
 | --- | --- | --- | --- |
 | 61 | 96 | 100 | 92 |
 
-LCP 2.9 s, TBT 160 ms, CLS 0.28. The score is held back mainly by the size of
-the JavaScript bundle and by layout shift. Details and bundle sizes are in
+LCP 2.9 s, TBT 160 ms, CLS 0.28. These predate the current sketchbook and the
+layout-shift fix, which measures 0 locally; the live site has not been re-run. Details and bundle sizes are in
 [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Known limits and next steps
 
 - **Desktop only.** Phones get a preview video, not the site. A reduced mobile
   version (no WebGL hero, static sketchbook) is the obvious next step.
-- **Layout shift.** CLS is above the 0.1 target. The preloader and font swap
-  are the likely causes; this has not been profiled yet.
 - **Bundle size.** The site bundle (three.js, GSAP, Lenis and site code) is
-  ~190 KB gzipped. Code-splitting the hero from
+  ~200 KB gzipped. Code-splitting the hero from
   the rest would let the first paint happen sooner.
-- **Test coverage.** Unit tests cover the form rules and the wireframe loader.
+- **Test coverage.** Unit tests cover the form rules, the wireframe loader, the
+  cover projection, the page order and the quality governor.
   The scroll choreography is verified by hand, not by tests.
 
 
@@ -249,7 +252,7 @@ individually, properties and all, in [`docs/DESIGN.md`](docs/DESIGN.md).
   only its extracted feature edges, not the original model.
 - Photographs: placeholder images collected from Pinterest; the original
   creators could not be identified, and copyright remains with them.
-- Fonts: Inter, Instrument Serif and Newsreader, via Google Fonts (SIL Open
+- Fonts: Inter, via Google Fonts (SIL Open
   Font License).
 
 Full details are in [CREDITS.md](CREDITS.md).

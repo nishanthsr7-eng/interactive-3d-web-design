@@ -41,7 +41,7 @@ const OUT_DIR = path.join(ROOT, 'public', 'assets', 'model');
 const NAME = 'house-wire';
 
 const ANGLE_DEG = 32; // crease threshold; lower keeps more edges
-const TARGET_SEGMENTS = 13000; // final count, longest-first
+const TARGET_SEGMENTS = 13000; // final count, whole outlines, longest edge first
 const TARGET_HEIGHT = 9.6; // metres, to frame like the old procedural house
 const WELD_TOLERANCE = 1e-4; // fraction of the bounding diagonal
 
@@ -400,6 +400,62 @@ function featureEdges(positions, indices, angleDeg, triPhase) {
   return edges;
 }
 
+/**
+ * Group feature edges into outlines: maximal runs of edges joined end to end
+ * through vertices where exactly two edges meet. A run stops at a free end or
+ * at a junction (three or more edges), so every edge lands in exactly one
+ * outline; closed loops with no junction on them come out as one outline too.
+ *
+ * @returns {{edges: {a:number, b:number, phase:number}[], len:number}[]}
+ */
+function traceChains(edges, positions) {
+  const incident = new Map(); // vertex -> edge indices
+  for (let i = 0; i < edges.length; i++) {
+    for (const v of [edges[i][0], edges[i][1]]) {
+      let list = incident.get(v);
+      if (!list) incident.set(v, (list = []));
+      list.push(i);
+    }
+  }
+  const length = (i) => {
+    const [a, b] = edges[i];
+    return Math.hypot(
+      positions[a * 3] - positions[b * 3],
+      positions[a * 3 + 1] - positions[b * 3 + 1],
+      positions[a * 3 + 2] - positions[b * 3 + 2]
+    );
+  };
+
+  const used = new Uint8Array(edges.length);
+  const chains = [];
+  const walk = (start, from) => {
+    const chain = { edges: [], len: 0, longest: 0 };
+    let i = start;
+    let v = from;
+    while (i !== undefined && !used[i]) {
+      used[i] = 1;
+      const [a, b, phase] = edges[i];
+      chain.edges.push({ a, b, phase });
+      const l = length(i);
+      chain.len += l;
+      chain.longest = Math.max(chain.longest, l);
+      v = v === a ? b : a;
+      const next = incident.get(v);
+      i = next.length === 2 ? (next[0] === i ? next[1] : next[0]) : undefined;
+    }
+    chains.push(chain);
+  };
+
+  // Open runs first, each started from its free end or junction...
+  for (const [v, list] of incident) {
+    if (list.length === 2) continue;
+    for (const i of list) if (!used[i]) walk(i, v);
+  }
+  // ...then whatever is left is closed loops.
+  for (let i = 0; i < edges.length; i++) if (!used[i]) walk(i, edges[i][0]);
+  return chains;
+}
+
 /* ── Main ──────────────────────────────────────────────────────────────── */
 
 async function main() {
@@ -441,17 +497,26 @@ async function main() {
   const edges = featureEdges(w.positions, w.indices, ANGLE_DEG, soup.triPhase);
   console.log(`  ${edges.length} feature edges at ${ANGLE_DEG} degrees`);
 
-  // Decimate longest-first: long edges are structure, short ones are surface
-  // detail that only turns to mush at hero scale.
-  const ranked = edges.map(([a, b, phase]) => {
-    const dx = w.positions[a * 3] - w.positions[b * 3];
-    const dy = w.positions[a * 3 + 1] - w.positions[b * 3 + 1];
-    const dz = w.positions[a * 3 + 2] - w.positions[b * 3 + 2];
-    return { a, b, phase, len: dx * dx + dy * dy + dz * dz };
-  });
-  ranked.sort((p, q) => q.len - p.len);
-  const kept = ranked.slice(0, TARGET_SEGMENTS);
-  console.log(`  keeping ${kept.length} segments`);
+  // Decimate by whole outline, longest first: long outlines are structure,
+  // short ones are surface detail that only turns to mush at hero scale.
+  // Ranking individual edges instead (as this used to) kept the long pieces
+  // of a curved trim or rail and dropped the short ones between them, leaving
+  // half-drawn outlines with line ends hanging in mid-air.
+  const kept = [];
+  const chains = traceChains(edges, w.positions);
+  chains.sort((p, q) => q.longest - p.longest || q.len - p.len);
+  let dropped = 0;
+  for (const chain of chains) {
+    if (kept.length + chain.edges.length > TARGET_SEGMENTS) {
+      dropped++;
+      continue;
+    }
+    kept.push(...chain.edges);
+  }
+  console.log(
+    `  ${chains.length} outlines; keeping ${kept.length} segments, ` +
+      `dropping ${dropped} outlines whole`
+  );
 
   const phaseCounts = new Array(PART_PHASES.length).fill(0);
   for (const { phase } of kept) phaseCounts[phase]++;

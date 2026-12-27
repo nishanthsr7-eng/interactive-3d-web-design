@@ -4,7 +4,7 @@
  */
 
 import { createServer } from 'node:http';
-import { createReadStream } from 'node:fs';
+import { createReadStream, readFileSync } from 'node:fs';
 import { stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -27,7 +27,41 @@ const TYPES = {
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
 };
+
+/**
+ * The site-wide `/*` block of dist/_headers (CSP, framing, etc.), applied to
+ * every local response so a policy that would break the page in production
+ * breaks it here first. Path-specific Cache-Control rules are not mirrored.
+ */
+function globalHeaders() {
+  let text = '';
+  try {
+    text = readFileSync(path.join(ROOT, '_headers'), 'utf8');
+  } catch {
+    return {};
+  }
+  const headers = {};
+  let inGlobal = false;
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim() || line.trimStart().startsWith('#')) continue;
+    if (!/^\s/.test(line)) {
+      inGlobal = line.trim() === '/*';
+      continue;
+    }
+    const i = line.indexOf(':');
+    // HSTS is meaningless over http://localhost; skip it rather than confuse.
+    const name = line.slice(0, i).trim();
+    if (inGlobal && i > 0 && name !== 'Strict-Transport-Security') {
+      headers[name] = line.slice(i + 1).trim();
+    }
+  }
+  return headers;
+}
+
+const GLOBAL_HEADERS = globalHeaders();
 
 createServer(async (req, res) => {
   try {
@@ -45,13 +79,21 @@ createServer(async (req, res) => {
       file = path.join(file, 'index.html');
       info = await stat(file).catch(() => null);
     }
+    // Same as Cloudflare Pages: a missing path gets dist/404.html, status 404.
+    let status = 200;
+    if (!info) {
+      file = path.join(ROOT, '404.html');
+      info = await stat(file).catch(() => null);
+      status = 404;
+    }
     if (!info) {
       res.writeHead(404, { 'content-type': 'text/plain' }).end('Not found');
       return;
     }
 
     const ext = path.extname(file).toLowerCase();
-    res.writeHead(200, {
+    res.writeHead(status, {
+      ...GLOBAL_HEADERS,
       'content-type': TYPES[ext] || 'application/octet-stream',
       'content-length': info.size,
       'cache-control': ext === '.webp' ? 'public, max-age=3600' : 'no-cache',

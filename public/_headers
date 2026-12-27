@@ -23,7 +23,29 @@
 /*.html
   Cache-Control: public, max-age=0, must-revalidate
 
+# Unhashed but rarely changed: a day in the browser is plenty.
+/favicon.svg
+  Cache-Control: public, max-age=86400
+
+/og-image.jpg
+  Cache-Control: public, max-age=86400
+
+/robots.txt
+  Cache-Control: public, max-age=3600
+
+/sitemap.xml
+  Cache-Control: public, max-age=3600
+
 # Applied on top of the rules above, which only set Cache-Control.
+# The CSP allow-list is exactly what the page uses: its own origin, Google
+# Fonts, the Web3Forms endpoint the enquiry form posts to, and blob: images
+# (none are used at present; kept for the photo components). Adding a third-party
+# script, font, analytics tag or form endpoint means adding it here too.
 /*
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Frame-Options: DENY
+  Cross-Origin-Opener-Policy: same-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self' https://api.web3forms.com; form-action 'self' https://api.web3forms.com; frame-ancestors 'none'; base-uri 'self'; object-src 'none'

@@ -29,11 +29,7 @@ Everything on the page reads off one small token set, defined at the top of
 | `--f-ui` | `Inter` | Every UI/body typeface — the whole page chrome |
 | `--ease` | `cubic-bezier(0.16, 1, 0.3, 1)` | The page's default "settle" easing |
 
-Two typefaces exist outside `--f-ui`, and both are scoped to one place only:
-**Instrument Serif** (display) and **Newsreader** (body), used exclusively by
-the sketchbook's canvas-drawn pages (`src/site/ui/sketchbook.js`) — nowhere
-else on the page sets them. All three families load from Google Fonts in
-`index.html`.
+Inter is the only typeface, loaded from Google Fonts in `index.html`.
 
 Design language throughout is deliberately restrained: near-black ground,
 off-white type, exactly one accent color, weight-contrast for emphasis instead
@@ -76,13 +72,10 @@ its own phase. They scatter away from the cursor's ground projection within a
 5-unit radius (a `smoothstep` repulsion in the vertex shader) — "disturbing
 dust in the air."
 
-**Scroll takeover**: as `#hero` scrolls by (`scrub: 1.1`), the camera
-continues forward past its rest position toward a wider pull-back, then a
-second trigger (`#sketchbook`, `top 105%` → `top 5%`) carries it into a
-close-up arrival at the model (0–51% of that range) before the model turns
-~63° away, shrinks to 40% scale, and fades out together with the whole
-canvas (51–100%) — see `wireTimeline()` in `src/site/main.js` for the exact
-lerps.
+**Scroll takeover**: as `#hero` scrolls by, the camera continues forward past its
+rest position. The house then shrinks to the middle of the screen and flattens
+into the drawing on the sketchbook's cover. See `wireSketchbookHandoff()`
+and `foldOntoCover()` in `src/site/main.js`.
 
 ---
 
@@ -101,13 +94,6 @@ depends on it. `src/site/core/scroll.js` wires **Lenis** (smooth-scroll) into
 | `gsap.ticker.lagSmoothing` | `0` (disabled — a paused tab jumps tweens to their end rather than lurching) |
 | Velocity smoothing | `velocity += (v - velocity) * 0.25` per tick, decayed `× 0.92` toward rest |
 | `prefers-reduced-motion` | `smoothWheel` disabled — scrolling hands back to the browser natively, Lenis stays in place only for `scrollTo()` |
-
-**Velocity-warp shader** (`src/site/transitions/velocity-warp.js`) is a
-full-screen post-process pass reading that same velocity: a barrel pinch that
-grows with scroll speed, chromatic separation along the scroll axis
-(`shift = velocity × 0.016`), a cheap 5-tap directional smear, and a matching
-vignette — so fast scrolling has physical weight instead of feeling free and
-weightless. At rest (`intensity < 0.001`) it's a pure pass-through.
 
 ---
 
@@ -130,41 +116,37 @@ is active, so this is a full cursor replacement, not an addition.
 
 ## The sketchbook
 
-![Sketchbook — a settled spread](screenshots/03-sketchbook-spread.png)
-![Sketchbook — the opening riffle](screenshots/02-sketchbook-riffle.png)
+A red cloth-bound book in a dark studio. Drawing on the left page, building on
+the right: each picture is part sketch, part photograph, and the fold falls on the
+seam. Everything else is kept out of the frame.
 
-The centerpiece: a real page-turning book (`src/site/ui/sketchbook.js`) on
-VINCI's dark ground.
+| Beat | Viewport heights | What happens |
+| --- | --- | --- |
+| Fold | 0.05 to 1.05 | The hero house shrinks and flattens onto the cover |
+| Book | 1 to 1.25 | The cover comes up around the drawing, in the dark |
+| Lights | 1.25 to 1.75 | The studio lights come on; the camera drops to a low three-quarter view |
+| Spreads | 2.5, 3.3, 4.1, 4.9 | The cover swings and nine leaves riffle over, then three leaves turn |
+| Out | 5.7 to 6.2 | The lights go down before Trust |
 
-**How a page-turn is actually built**: the turning leaf is not one flat panel
-on a hinge. It's a chain of **18 nested strips**, each carrying a front and
-back face (`backface-visibility` does the flip), whose cumulative rotation
-sweeps through an arc — so the paper visibly *bends* across its width instead
-of pivoting like a door.
+**Files.** Timing, camera (`SHOTS`) and pictures (`PLATES`) are in
+`ui/sketchbook.js`; the model and light in `scenes/book.js`; the paper in
+`scenes/paper.js`; the printing in `scenes/book-pages.js`; the words in `index.html`.
 
-| Property | Value |
-| --- | --- |
-| Strips per turning leaf (`N`) | 18 |
-| Peak curl (`BETA`) | 0.6 rad |
-| Composited page size | 1300 × 930px (landscape 1.4:1 — an open spread reads 2.8:1, "album" not "book") |
-| Book tilt range | ±4.5° (X) / ±7° (Y), cursor-driven, spring-eased (`× 0.14`/tick) |
-| Loupe magnification | 2.3× |
-| Zoom range | 0.9× – 1.5× (double-click resets to 1×) |
-| Sheets drawn per side (stack illusion) | 7 |
-| Paper tone | `#f2ede2` → `#e4ddce` gradient, plus 4 procedural noise passes (mottle, laid/chain lines, rag fibres, specks) |
-| Turn commit threshold | past 42% dragged, or a flick velocity > 1.1 |
-| Opening riffle | flicks through all 8 plates in well under a second on load, each step 0.05–0.17s (bell curve, slowest in the middle) |
+**Paper.** A page is a strip of fixed length whose angle varies along it, so it
+bends but never stretches. The outer lower corner leads as it lifts and trails as
+it lands.
 
-**The loupe** (magnifying glass) holds a second, independent copy of the book
-—cloned DOM, not a shared transform — so tilting the book never drags the
-glass with it, and the copy fades out as the glass wanders off the page edge.
-It's opt-in (a toolbar toggle), parked at the lower-right at rest.
+**Light.** One large soft light, high on the left, with area shadows
+(`soft-shadows.js`): sharp at contact, softer with distance. The studio is a CSS
+gradient; the canvas only draws the book and its shadow.
 
-**Page content** lives in the `SPREADS` array at the top of the file — swap
-images/captions there; everything downstream (compositing, layout, the loupe)
-is unaware of the specific content.
+**Camera.** Scroll moves it, with some weight. It takes a new angle on each spread
+and draws back a little as a page stands up.
 
----
+**To swap a picture**, replace it in `assets/sketchbook/` (about 1600 px wide is
+ideal) and set `gutter` in `PLATES` to where across it the fold should fall.
+
+**Colour.** Cloth `#c4293c`, paper `#f8f7f4`, glow `#de4758` (the site red, as in `#lamp-glow`) fading to black.
 
 ## Lamp glow (Sketchbook → Trust → Statement)
 
@@ -284,7 +266,7 @@ of that block-level reveal:
   depth."
 
 The hero's own copy animates on load, not on scroll (`revealHero()`):
-title lines start at `letter-spacing: 0.4em` and snap to `-0.04em` with a
+title characters start spread apart (as if tracked at `0.4em`) and snap together with a
 `back.out(1.6)` overshoot — reads as a mechanical assembly, not a fade.
 
 ---
@@ -311,8 +293,8 @@ plays — only the purely decorative motion is suppressed.
 | File | Shows |
 | --- | --- |
 | `01-hero.png` | Hero, post fly-through-intro |
-| `02-sketchbook-riffle.png` | The opening riffle mid-flight (intentionally shows motion blur) |
-| `03-sketchbook-spread.png` | The book settled on its first spread |
+| `02-sketchbook-riffle.png` | The previous album's opening riffle (to be re-shot) |
+| `03-sketchbook-spread.png` | The previous album's first spread (to be re-shot) |
 | `04-trust-wall.png` | Trust wall at rest (grayscale) |
 | `05-trust-wall-hover.png` | Trust wall, one photo hovered (color reveal) |
 | `06-statement-reveal.png` | Statement's drawing/photo wipe, mid-position |

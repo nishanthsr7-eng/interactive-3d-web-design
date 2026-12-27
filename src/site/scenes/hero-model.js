@@ -203,13 +203,18 @@ export function createHeroModel() {
   const worldHit = new THREE.Vector3();
   const pointerLocal = new THREE.Vector2();
 
-  const state = { opacity: 1 };
+  // `opacity` is the wireframe itself; `env` is everything around it (grid,
+  // dust, and the backdrop act, which reads this same state). The sketchbook
+  // handoff fades the room out first and keeps the drawing.
+  const state = { opacity: 1, env: 1 };
   let lines = null;
 
   const act = registerAct('hero', {
     group,
     update(dt, t) {
-      if (lines) lines.material.opacity = state.opacity;
+      if (lines) {
+        lines.material.opacity = state.opacity;
+      }
 
       raycaster.setFromCamera(stage.pointer, stage.camera);
       if (raycaster.ray.intersectPlane(groundPlane, worldHit)) {
@@ -219,13 +224,14 @@ export function createHeroModel() {
         dust.material.uniforms.uPointer.value.copy(pointerLocal);
       }
 
-      grid.material.uniforms.uOpacity.value = 0.14 * state.opacity;
+      grid.material.uniforms.uOpacity.value = 0.14 * state.opacity * state.env;
       dust.material.uniforms.uTime.value = t;
-      dust.material.uniforms.uOpacity.value = state.opacity;
+      dust.material.uniforms.uOpacity.value = state.opacity * state.env;
     },
   });
 
   act.state = state;
+  act.bounds = null;
 
   /** @param {{positions:Float32Array, meta:object}|null} loaded */
   act.attachModel = (loaded) => {
@@ -245,6 +251,9 @@ export function createHeroModel() {
       })
     );
     group.add(lines);
+
+    geo.computeBoundingBox();
+    act.bounds = geo.boundingBox; // local space — the elevation framing needs it
   };
 
   act.cameraRest = CAMERA_REST;

@@ -6,10 +6,59 @@
 <title>VINCI Builders — Structures that outlive the brief</title>
 <meta name="description" content="VINCI Builders design and construct bespoke homes, villas and vertical extensions built to outlive the brief. Precision engineering, honest materials, delivered turnkey.">
 <meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="author" content="VINCI Builders">
+<!-- Absolute URLs below point at the live Pages deploy. Moving to a custom
+     domain means updating them here, in robots.txt and in sitemap.xml. -->
+<link rel="canonical" href="https://vinci-interactive-landing-page.pages.dev/">
+
+<!-- Link previews (Slack, WhatsApp, LinkedIn, X, iMessage...) -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="VINCI Builders">
+<meta property="og:locale" content="en_IN">
+<meta property="og:url" content="https://vinci-interactive-landing-page.pages.dev/">
+<meta property="og:title" content="VINCI Builders — Structures that outlive the brief">
+<meta property="og:description" content="Bespoke homes, villas and vertical extensions, engineered in three dimensions before a single brick is laid.">
+<meta property="og:image" content="https://vinci-interactive-landing-page.pages.dev/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The VINCI Builders hero: a glowing wireframe house beside the headline Structures that outlive the brief.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="VINCI Builders — Structures that outlive the brief">
+<meta name="twitter:description" content="Bespoke homes, villas and vertical extensions, engineered in three dimensions before a single brick is laid.">
+<meta name="twitter:image" content="https://vinci-interactive-landing-page.pages.dev/og-image.jpg">
+
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "GeneralContractor",
+  "name": "VINCI Builders",
+  "url": "https://vinci-interactive-landing-page.pages.dev/",
+  "image": "https://vinci-interactive-landing-page.pages.dev/og-image.jpg",
+  "logo": "https://vinci-interactive-landing-page.pages.dev/favicon.svg",
+  "description": "Design-led construction of bespoke homes, villas and vertical extensions, modelled in three dimensions before ground is broken.",
+  "slogan": "Structures that outlive the brief.",
+  "foundingDate": "2009",
+  "email": "studio@vincibuilders.in",
+  "telephone": "+91 98765 43210",
+  "openingHours": "Mo-Sa 09:30-18:30",
+  "areaServed": "IN",
+  "founder": { "@type": "Person", "name": "Nishanth S", "jobTitle": "Principal Architect" }
+}
+</script>
+
+<!-- The hero's baked wireframe is the one thing the preloader waits on.
+     Requesting it here starts the download in parallel with the bundle
+     instead of after the bundle has parsed and run. crossorigin matches the
+     credentials mode of the fetch() in scenes/model-wire.js, so the browser
+     reuses this response rather than downloading it twice. -->
+<link rel="preload" href="/assets/model/house-wire.bin?v=2" as="fetch" type="application/octet-stream" crossorigin>
+<link rel="preload" href="/assets/model/house-wire.json?v=2" as="fetch" type="application/json" crossorigin>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=Newsreader:opsz,wght@6..72,200..600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 
 <link rel="stylesheet" href="/css/main.css">
 <!-- Trust section's house wheel: a small isolated React/Tailwind island (see
@@ -17,7 +66,17 @@
      else on this page is the vanilla Three.js/GSAP site and never touches
      this bundle. -->
 <link rel="stylesheet" href="/css/wheel-bundle.css">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23000000'/><path d='M8 8 L16 24 L24 8' stroke='%23DE4758' stroke-width='2.5' fill='none' stroke-linejoin='round'/></svg>">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+
+<!-- Without JavaScript the preloader would never lift and the custom cursor
+     would leave no pointer at all: show the plain page instead. -->
+<noscript>
+  <style>
+    .preloader, .cursor, .gl-canvas, .sketchbook { display: none !important; }
+    [data-reveal] { opacity: 1 !important; transform: none !important; }
+    html body, html a, html button, html input, html select, html textarea { cursor: auto !important; }
+  </style>
+</noscript>
 
 </head>
 
@@ -30,12 +89,7 @@
       <path d="M14 14 L32 50 L50 14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
     </svg>
     <p class="gate__word">VINCI</p>
-    <p class="gate__copy">
-      This experience was built for a large screen and a real graphics card.
-      Please open it on a desktop or laptop. Here is a preview:
-    </p>
-    <video class="gate__video" muted loop playsinline preload="none"
-           poster="assets/video/preview.jpg" data-src="assets/video/preview.mp4"></video>
+    <p class="gate__copy">This site is built for desktop view only.</p>
   </div>
 </div>
 
@@ -124,72 +178,47 @@
   </section>
 
   <!-- ══ Sketchbook ═══════════════════════════════════════════════════ -->
-  <section class="sketchbook" id="sketchbook">
+  <!-- A red cloth-bound book in a dark studio. The hero house folds down
+       into the drawing on its cover, the lights come on, and scrolling opens
+       it and turns its pages. The book is WebGL (scenes/book.js); the words
+       are here. Timing, camera and pictures: ui/sketchbook.js. -->
+  <section class="sketchbook" id="sketchbook" aria-labelledby="bkHeading">
     <div class="sketchbook__pin">
-      <p class="kicker" data-reveal>From drawing to delivery</p>
-
-      <!-- Decorative only: a few slow-turning wireframe volumes and a field
-           of drifting dust, standing in for the room this section used to
-           have. Cheap on purpose — CSS transforms and one small canvas, no
-           second WebGL context — and started/stopped by sketchbook.js so
-           nothing runs while the section is off screen. -->
-      <div class="sb-bg" id="sbBg" aria-hidden="true">
-        <canvas id="sbMotes"></canvas>
-        <i class="sb-bg-float sb-bg-float--1"><b class="sb-bg-cube">
-          <s></s><s></s><s></s><s></s><s></s><s></s>
-        </b></i>
-        <i class="sb-bg-float sb-bg-float--2"><b class="sb-bg-cube sb-bg-cube--tetra">
-          <s></s><s></s><s></s><s></s>
-        </b></i>
-        <i class="sb-bg-float sb-bg-float--3"><b class="sb-bg-cube">
-          <s></s><s></s><s></s><s></s><s></s><s></s>
-        </b></i>
-        <i class="sb-bg-float sb-bg-float--4"><b class="sb-bg-cube sb-bg-cube--tetra">
-          <s></s><s></s><s></s><s></s>
-        </b></i>
-        <i class="sb-bg-float sb-bg-float--5"><b class="sb-bg-cube">
-          <s></s><s></s><s></s><s></s><s></s><s></s>
-        </b></i>
-      </div>
-
-      <div class="sb-wrap" id="sbWrap">
-        <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-          <filter id="sb-mblur-1"><feGaussianBlur stdDeviation="5 0"/></filter>
-          <filter id="sb-mblur-2"><feGaussianBlur stdDeviation="14 0"/></filter>
-        </svg>
-
-        <div class="sb-stage" id="sbStage">
-          <div class="sb-3d" id="sb3d">
-            <div class="sb-tilt" id="sbTilt">
-              <div class="sb-cast sb-cast--ambient" aria-hidden="true"></div>
-              <div class="sb-cast sb-cast--contact" aria-hidden="true"></div>
-              <div class="sb-cast sb-cast--hair" aria-hidden="true"></div>
-              <!-- The bound board the pages sit in: sits proud of the page
-                   block on all four sides, with the spine showing above and
-                   below it. Behind .sb-book, and outside it, so the loupe's
-                   page copy never picks it up. -->
-              <div class="sb-cover" aria-hidden="true">
-                <span class="sb-cover__base"></span>
-                <span class="sb-cover__spine"></span>
-                <span class="sb-cover__well"></span>
-              </div>
-              <div class="sb-book" id="sbBook" data-cursor="drag"></div>
-            </div>
-            <div class="zoomwrap" id="zoomWrap" aria-hidden="true"><div class="zoominner" id="zoomInner"></div></div>
-            <div class="loupe" id="loupe"><span class="grip"></span><span class="ring"><span class="lens"></span></span></div>
-          </div>
+      <div class="bk-studio" aria-hidden="true"></div>
+      <canvas class="bk-canvas" id="bkCanvas" aria-hidden="true"></canvas>
+      <div class="bk-caption">
+        <h2 id="bkHeading">The <strong>Sketchbook</strong></h2>
+        <div class="bk-caption__side">
+          <p>Every house we hand over began as a line on a page. These are a few of those pages.</p>
         </div>
-
-        <div class="sb-captions" id="sbCaptions"></div>
-
-        <p class="sb-hint" id="sbHint">Drag the page to turn</p>
-
-        <div class="sb-tools">
-          <button class="tool tool--labelled" id="sbLoupeBtn" type="button"
-                  aria-pressed="false" data-cursor="link">
-            <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8.8" cy="8.8" r="5.8"/><path d="M13 13l4.4 4.4"/><path d="M6.4 7.2a3.2 3.2 0 0 1 2.4-1.4" opacity=".55"/></svg>
-            <span>Magnifier</span>
-          </button>
+      </div>
+      <div class="bk-caption">
+        <h3>Concept to <strong>envelope</strong></h3>
+        <div class="bk-caption__side">
+          <p class="bk-caption__num">1<span> / 4</span></p>
+          <p>The drawing and the building are the same object, seen twice.</p>
+        </div>
+      </div>
+      <div class="bk-caption">
+        <h3>Street to <strong>skyline</strong></h3>
+        <div class="bk-caption__side">
+          <p class="bk-caption__num">2<span> / 4</span></p>
+          <p>A house answers to its street before it answers to anything else.</p>
+        </div>
+      </div>
+      <div class="bk-caption">
+        <h3>Systems in <strong>section</strong></h3>
+        <div class="bk-caption__side">
+          <p class="bk-caption__num">3<span> / 4</span></p>
+          <p>Every layer is specified and costed at drawing stage.</p>
+        </div>
+      </div>
+      <div class="bk-caption">
+        <h3>Ground and <strong>canopy</strong></h3>
+        <div class="bk-caption__side">
+          <p class="bk-caption__num">4<span> / 4</span></p>
+          <p>Where the slab meets the earth, and the roof breaks the sun.</p>
+          <a class="bk-cta" href="#contact" data-cursor="link">Start your drawing <span aria-hidden="true">→</span></a>
         </div>
       </div>
     </div>

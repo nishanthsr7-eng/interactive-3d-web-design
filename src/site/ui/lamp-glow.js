@@ -52,9 +52,9 @@ export function initLampGlow() {
     scrub: 1,
     onUpdate(self) {
       const p = self.progress;
-      // Eased, not linear: brightness has to catch up to sketchbook's own
-      // bottom-up glow well before the handoff, or the section reads as a
-      // dim gap between the book's own light and this one's.
+      // Eased, not linear: brightness has to catch up to the book's own
+      // glow well before the handoff, or the section reads as a dim gap
+      // between the two.
       const e = 1 - (1 - p) ** 2;
       target.opacity = e;
       target.scale = 0.45 + e * 0.55;
@@ -79,11 +79,17 @@ export function initLampGlow() {
     },
   });
 
+  // The hotspot's x/y are % of the ::before layer, which is 150% of the viewport
+  // (inset -25%), so a point x% across it sits 1.5 * (x - 50) vw off centre. Written as
+  // one transform, so the walk is compositor-only (see #lamp-glow::before).
   function apply() {
     el.style.opacity = String(state.opacity);
-    el.style.setProperty('--lamp-scale', state.scale.toFixed(4));
-    el.style.setProperty('--lamp-x', `${state.x.toFixed(2)}%`);
-    el.style.setProperty('--lamp-y', `${state.y.toFixed(2)}%`);
+    const dx = (1.5 * (state.x - 50)).toFixed(2);
+    const dy = (1.5 * (state.y - 50)).toFixed(2);
+    el.style.setProperty(
+      '--lamp-t',
+      `translate3d(${dx}vw, ${dy}vh, 0) scale(${state.scale.toFixed(4)})`
+    );
   }
 
   let raf = null;

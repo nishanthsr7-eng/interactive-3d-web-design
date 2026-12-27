@@ -1,6 +1,5 @@
 /**
- * Smooth scrolling (Lenis) wired into GSAP's ScrollTrigger, plus a normalised
- * scroll velocity that the velocity-warp shader reads every frame.
+ * Smooth scrolling (Lenis) wired into GSAP's ScrollTrigger.
  */
 
 import Lenis from 'lenis';
@@ -10,14 +9,6 @@ import { SplitText } from 'gsap/SplitText';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
-export const scrollState = {
-  /** Smoothed, signed velocity in roughly [-1, 1]. */
-  velocity: 0,
-  /** Absolute velocity, eased back toward 0 at rest. */
-  intensity: 0,
-  progress: 0,
-};
-
 let lenis = null;
 
 /** Honoured by initScroll and by main.js's preloader floor. */
@@ -25,8 +16,10 @@ export const REDUCED_MOTION = matchMedia('(prefers-reduced-motion: reduce)').mat
 
 export function initScroll() {
   lenis = new Lenis({
-    duration: 1.1,
-    easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+    // A damped follow (frame-rate independent) instead of a fixed 1.1 s ease per wheel
+    // tick: it answers the wheel at once and settles in about a third of a second, so
+    // the page stays smooth without trailing the hand.
+    lerp: 0.12,
     // Smoothing is the page's biggest single piece of motion. Turning it off
     // hands scrolling back to the browser while leaving Lenis in place, so
     // ScrollTrigger and scrollTo() below keep working unchanged.
@@ -41,21 +34,6 @@ export function initScroll() {
     lenis.raf(time * 1000);
   });
   gsap.ticker.lagSmoothing(0);
-
-  // Velocity is reported in px/frame; ~60px is a hard flick.
-  lenis.on('scroll', ({ velocity }) => {
-    const v = Math.max(-1, Math.min(1, velocity / 60));
-    scrollState.velocity += (v - scrollState.velocity) * 0.25;
-  });
-
-  gsap.ticker.add(() => {
-    // Decay toward rest so the warp always settles even if scroll stops abruptly.
-    scrollState.velocity *= 0.92;
-    if (Math.abs(scrollState.velocity) < 0.0005) scrollState.velocity = 0;
-    scrollState.intensity = Math.abs(scrollState.velocity);
-    scrollState.progress =
-      window.scrollY / Math.max(1, document.body.scrollHeight - window.innerHeight);
-  });
 
   return lenis;
 }

@@ -15,27 +15,25 @@ metadata.
 
 ## Photographs
 
-All 16 photographs are used as placeholder imagery and were collected from
+All 12 photographs are used as placeholder imagery and were collected from
 Pinterest. The original photographers and architects could not be identified,
 so they cannot be credited by name. No ownership is claimed: copyright remains with the original creators.
 
 | Folder | Files | Used in |
 | --- | --- | --- |
-| `public/assets/sketchbook/` | `project-1.jpeg` to `project-8.jpeg` | Sketchbook pages |
-| `public/assets/house/wheel/` | `delivered-01.jpg` to `delivered-04.jpg`, `delivered-06.jpg` | Trust section photo wall |
-| `public/assets/house/hightech/` | `tech-01.jpg`, `tech-02.jpg` | Trust section photo wall |
-| `public/assets/house/stack/` | `depth-01.jpg` | Statement section drawing/photo slider |
+| `public/assets/sketchbook/` | `project-1.jpeg` to `project-4.jpeg` | Sketchbook pages |
+| `public/assets/house/wheel/` | `delivered-01.webp` to `delivered-04.webp`, `delivered-06.webp` | Trust section photo wall |
+| `public/assets/house/hightech/` | `tech-01.webp`, `tech-02.webp` | Trust section photo wall |
+| `public/assets/house/stack/` | `depth-01.webp` | Statement section drawing/photo slider |
 
 If you are the creator of one of these images and would like it credited or
 removed, please open an issue on this repository.
 
 ## Fonts
 
-All three are loaded from [Google Fonts](https://fonts.google.com) and licensed
+It is loaded from [Google Fonts](https://fonts.google.com) and licensed
 under the [SIL Open Font License 1.1](https://openfontlicense.org).
 
 | Font | Designer | Used for |
 | --- | --- | --- |
-| [Inter](https://fonts.google.com/specimen/Inter) | Rasmus Andersson | Interface and body text |
-| [Instrument Serif](https://fonts.google.com/specimen/Instrument+Serif) | Instrument | Sketchbook display headings |
-| [Newsreader](https://fonts.google.com/specimen/Newsreader) | Production Type | Sketchbook body text |
+| [Inter](https://fonts.google.com/specimen/Inter) | Rasmus Andersson | All text |

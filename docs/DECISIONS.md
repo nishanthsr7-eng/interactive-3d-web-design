@@ -48,7 +48,10 @@ gzipped) is loaded for two components.
 one-time script (`scripts/build-model-wire.mjs`) reduces it to its feature
 edges: outlines plus any crease sharper than 32°. Positions are compressed to
 16-bit integers, and every edge is tagged with a construction phase:
-foundation, walls, framing, roof, mechanical and props.
+foundation, walls, framing, roof, mechanical and props. To fit the 13,000
+segment budget, edges are first joined into continuous outlines and whole
+outlines are kept, ranked by their longest edge; cutting individual edges
+instead left half-drawn trims with line ends hanging in mid-air.
 
 **Rationale.** The hero renders the house as a line drawing, so textures and a
 full model loader would be wasted weight. Moving the work to build time
@@ -74,6 +77,16 @@ a single unbroken shot rather than a series of cuts.
 
 **Trade-off.** Only the hero uses the stage today, so the architecture is more
 general than the current page strictly needs. It is in place for future acts.
+
+The sketchbook does not use it: it needs lit materials and shadows, where the
+hero is glowing lines. It has a second, much simpler renderer (`scenes/book.js`)
+that draws only when something has moved.
+
+Two earlier versions were dropped. A realistic desk at night was heavy, and
+near-realism drew attention to every flaw. A CSS 3D booklet on black was light,
+but its pages turned like card, and on black there are no shadows to make a thing
+look solid. A white studio fixed that but broke with the rest of the black site. Hence
+one well-made object in a pool of the site's red light, on a floor that fades to black.
 
 ---
 
