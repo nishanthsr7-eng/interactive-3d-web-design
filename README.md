@@ -125,15 +125,14 @@ Rollup sees the whole graph for each, so three ships tree-shaken and minified
 (~700 KB, 200 KB gzipped) rather than as the 1.3 MB unminified dev build the
 site used to self-host under `public/vendor/`.
 
-### One stage, many acts
+### Two stages
 
-The page has one shared `WebGLRenderer`, `Scene` and `PerspectiveCamera`
+The hero runs on a shared `WebGLRenderer`, `Scene` and `PerspectiveCamera`
 (`core/stage.js`). Each 3D act registers a `THREE.Group` and is switched on and
 off by scroll range. In practice only the hero uses it.
 
-The sketchbook (`scenes/book.js`) has its own
-small renderer, and only draws a frame when something has moved. Trust, Statement
-and Contact are flat DOM sections.
+The sketchbook (`scenes/book.js`) has its own small renderer, and only draws a
+frame when something has moved. Trust, Statement and Contact are flat DOM sections.
 
 ### The hero wireframe
 
@@ -231,7 +230,6 @@ layout-shift fix, which measures 0 locally; the live site has not been re-run. D
   cover projection, the page order and the quality governor.
   The scroll choreography is verified by hand, not by tests.
 
-
 ## Design documentation
 
 - [docs/DECISIONS.md](docs/DECISIONS.md): the main technical decisions, why
@@ -252,8 +250,7 @@ individually, properties and all, in [`docs/DESIGN.md`](docs/DESIGN.md).
   only its extracted feature edges, not the original model.
 - Photographs: placeholder images collected from Pinterest; the original
   creators could not be identified, and copyright remains with them.
-- Fonts: Inter, via Google Fonts (SIL Open
-  Font License).
+- Fonts: Inter, via Google Fonts (SIL Open Font License).
 
 Full details are in [CREDITS.md](CREDITS.md).
 

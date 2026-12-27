@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.1.0 — 2026-12-28
 
 ### Changed
 
@@ -30,8 +30,8 @@
   when something moves, and is warmed up behind the preloader.
 - The hero drops its bloom, then some resolution, on a GPU that cannot keep up.
 - The unused velocity-warp pass is gone.
-- Layout shift is 0: the scrollbar's space is reserved and the hero title animates
-  with transforms instead of letter-spacing.
+- Layout shift is 0: the hero title animates with transforms instead of
+  letter-spacing.
 
 ### Fixed
 

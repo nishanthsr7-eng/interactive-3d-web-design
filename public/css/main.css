@@ -33,7 +33,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 /* The gutter is held while the preloader locks scrolling, so nothing shifts on unlock. */
-html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+html { -webkit-text-size-adjust: 100%; scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; } /* Safari before 18.2 */
 
 body {
   margin: 0;

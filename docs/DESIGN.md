@@ -87,12 +87,10 @@ depends on it. `src/site/core/scroll.js` wires **Lenis** (smooth-scroll) into
 
 | Property | Value |
 | --- | --- |
-| Lenis duration | 1.1s |
-| Lenis easing | `1.001 - 2^(-10t)` (custom expo-out) |
+| Lenis `lerp` | `0.12` — a damped follow that answers the wheel at once and settles in about a third of a second |
 | Wheel multiplier | 0.9 |
 | Touch multiplier | 1.5 |
 | `gsap.ticker.lagSmoothing` | `0` (disabled — a paused tab jumps tweens to their end rather than lurching) |
-| Velocity smoothing | `velocity += (v - velocity) * 0.25` per tick, decayed `× 0.92` toward rest |
 | `prefers-reduced-motion` | `smoothWheel` disabled — scrolling hands back to the browser natively, Lenis stays in place only for `scrollTo()` |
 
 ---
@@ -147,6 +145,8 @@ and draws back a little as a page stands up.
 ideal) and set `gutter` in `PLATES` to where across it the fold should fall.
 
 **Colour.** Cloth `#c4293c`, paper `#f8f7f4`, glow `#de4758` (the site red, as in `#lamp-glow`) fading to black.
+
+---
 
 ## Lamp glow (Sketchbook → Trust → Statement)
 

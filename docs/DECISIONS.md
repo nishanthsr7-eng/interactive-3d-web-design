@@ -64,14 +64,15 @@ processed file fails to load, the hero renders empty; there is no fallback.
 
 ---
 
-## 4. A single shared 3D stage
+## 4. A shared 3D stage, plus one for the book
 
-**Decision.** The whole page uses one renderer, one scene and one camera
-(`src/site/core/stage.js`). Each 3D section registers as an "act" that scroll
-position switches on and off.
+**Decision.** The hero runs on a shared stage: one renderer, one scene and one
+camera (`src/site/core/stage.js`), where each 3D section registers as an "act"
+that scroll position switches on and off. The sketchbook has its own small
+renderer.
 
 **Rationale.** Browsers cap the number of active WebGL contexts, and every
-additional context costs memory. A shared stage avoids both problems and lets
+additional context costs memory. A shared stage limits both problems and lets
 the camera move continuously from one act to the next, so transitions read as
 a single unbroken shot rather than a series of cuts.
 
